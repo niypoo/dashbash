@@ -13,6 +13,7 @@
 | `PD set ID STATUS [--note ...] [--at ISO]` | Change a task's status (`todo`, `doing`, `blocked`, `done`). `done` stamps `done_at` with now (or `--at`); `doing` on a Claude task also sets "Working on now". |
 | `PD now ["Task"] [--detail ...] [--phase N] [--agent NAME]` / `PD now --clear` | What Claude is working on. |
 | `PD wait "Question" [--why ...] [--action ...] [--option A --option B] [--step ...]` / `PD wait --done "Question"` | Add (or replace) or remove something waiting on the user. `--option` adds a choice button. |
+| `PD agents [--for agents\|gemini\|copilot\|cursor\|all] [--agent NAME]` | Write (or update) a DashBash section in the project's `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md` or `.cursor/rules/dashbash.mdc`, so any coding agent knows how to keep the plan updated. |
 | `PD render` | Re-render only. |
 | `PD validate` | Errors (exit 1) and warnings. |
 | `PD summary [--json]` | One line (or JSON) for the chat reply: Claude's percent, phases, next phase, what is on the user. |
@@ -57,6 +58,7 @@
 
 | Field | Rules |
 |---|---|
+| `agent` | Name shown for the AI agent on the page (default `Claude`). Tasks owned by `claude` or `agent` count toward its progress. |
 | `lang` | `en` by default; another code only when the user asked for that language. |
 | `title` | Optional. Default: "<project> plan progress" (Arabic: "تقدم خطة <project>"). |
 | `summary` | Optional extra sentence. The headline (done / total / percent / next phase) is generated. |

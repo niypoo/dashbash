@@ -441,6 +441,8 @@ tr.subrow .tasks{max-height:none}
   if (ar) for (k in AR) L[k] = AR[k];
   if (d.labels) for (k in d.labels) if (k in EN) L[k] = d.labels[k];
   if (d.labels && d.labels.titlePrefix != null) L.titlePrefix = d.labels.titlePrefix;
+  var AGENT = String(d.agent || 'Claude');
+  if (AGENT !== 'Claude') for (k in L) if (typeof L[k]==='string' && k!=='sendC') L[k] = L[k].replace(/Claude/g, AGENT);
   function F(str, o){ return String(str).replace(/\{(\w+)\}/g, function(m,k){ return o[k]!=null ? o[k] : m; }); }
   var RTL = ['ar','he','fa','ur','ps','ku','ckb','yi','dv','sd','ug'];
   var rtl = d.dir ? d.dir === 'rtl' : RTL.indexOf(lang.split('-')[0]) >= 0;
@@ -549,7 +551,7 @@ tr.subrow .tasks{max-height:none}
   // ---------- model ----------
   var tasks = d.tasks || [];
   var used = [];
-  function mine(t){ return !t.owner || t.owner==='claude'; }
+  function mine(t){ return !t.owner || t.owner==='claude' || t.owner==='agent'; }
   function onUser(t){ return t.owner==='user' && t.status!=='done'; }
   function build(p, i, own, num){
     var cl = own.filter(mine);
@@ -1076,7 +1078,7 @@ tr.subrow .tasks{max-height:none}
   }
   function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
   function argb(hex){ hex = (hex||'').replace('#',''); if (hex.length===3) hex = hex.split('').map(function(c){return c+c;}).join(''); return /^[0-9a-f]{6}$/i.test(hex) ? 'FF'+hex.toUpperCase() : 'FF0B6B3A'; }
-  function ownerName(o){ return !o || o==='claude' ? 'Claude' : o==='user' ? L.ownerUser : o; }
+  function ownerName(o){ return !o || o==='claude' || o==='agent' ? AGENT : o==='user' ? L.ownerUser : o; }
   function stamp(){ var t = new Date(); return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2); }
   function busy(fn){ flash(L.exWorking); return fn().then(function(){}, function(e){ flash(F(L.exFail,{e:(e&&e.message)||'error'})); }); }
 

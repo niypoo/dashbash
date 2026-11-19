@@ -41,6 +41,20 @@ git clone https://github.com/niypoo/dashbash ~/.claude/skills/dashbash
 
 Start a new session (or run `/reload-plugins`) and it's ready. Python 3 is the only requirement (standard library only). Publishing the live dashboard uses claude.ai Artifacts; without them the page still works as a local HTML file.
 
+### Other coding agents (Codex, Gemini CLI, Cursor, Copilot, …)
+
+DashBash's CLI and page don't depend on any model. Clone it anywhere, then teach your agent about it once per project:
+
+```bash
+git clone https://github.com/niypoo/dashbash ~/dashbash
+cd your-project
+python3 ~/dashbash/scripts/dashbash.py agents --for all --agent Codex
+```
+
+That adds a short DashBash section to the files agents read: `AGENTS.md` (Codex, Cursor, Jules, Amp and others), `GEMINI.md` (Gemini CLI), `.github/copilot-instructions.md` (Copilot) and `.cursor/rules/dashbash.mdc` (Cursor). Use `--for agents` (or `gemini`, `copilot`, `cursor`) to write just one. Running it again updates the section in place. `--agent` sets the name the page shows instead of "Claude".
+
+Everything works the same - import, live updates, Progress, Mind map, Timeline, every export - except the claude.ai-only parts: the published link and comments sent straight to the model. On the local page, "Ask or comment" and the task buttons copy a ready message for you to paste into your agent's chat.
+
 ## Use
 
 In any project, ask Claude:

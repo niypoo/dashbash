@@ -4,7 +4,8 @@
 Every command that changes the status file also re-renders the dashboard,
 so a live update is one command. Standard library only.
 
-  dashbash.py init     [--project NAME] [--lang en] [--url ARTIFACT_URL]
+  dashbash.py init     [--project NAME] [--lang en] [--url ARTIFACT_URL] [--agent NAME]
+  dashbash.py agents   [--for agents|gemini|copilot|cursor|all] [--agent NAME]   (teach any coding agent to use DashBash in this project)
   dashbash.py import   PLAN.md [--no-git-dates]
   dashbash.py phase    NUMBER "Name" [--section S] [--desc "what this phase delivers"]
   dashbash.py task     "Title" --phase N --desc "what it does" [--id T12] [--owner claude|user] [--status todo] [--note ...]
@@ -109,7 +110,7 @@ def next_task_id(d):
 
 # ---------------------------------------------------------------- numbers (same rules as the page)
 def mine(t):
-    return not t.get("owner") or t.get("owner") == "claude"
+    return not t.get("owner") or t.get("owner") in ("claude", "agent")
 
 
 def stats(d):
@@ -353,7 +354,68 @@ def cmd_init(d, a):
         d["lang"] = a.lang
     if a.url:
         d["artifact_url"] = a.url
+    if a.agent:
+        d["agent"] = a.agent
     return "status file ready"
+
+
+AGENT_TARGETS = {
+    "agents": "AGENTS.md",                       # Codex, Cursor, Jules, Amp, Aider (via config), many others
+    "gemini": "GEMINI.md",                       # Gemini CLI
+    "copilot": ".github/copilot-instructions.md",  # GitHub Copilot
+    "cursor": ".cursor/rules/dashbash.mdc",      # Cursor project rules
+}
+BLOCK_START, BLOCK_END = "<!-- dashbash:start -->", "<!-- dashbash:end -->"
+
+
+def agent_block(cli, name):
+    return """%s
+## Plan dashboard (DashBash)
+
+This project tracks its plan with DashBash: a status file (`.claude/status/status.json`) and a dashboard page (`.claude/status/dashboard.html`) kept in sync by one CLI. Below, `PD` means:
+
+    python3 %s
+
+**When the user asks for status, progress, a dashboard, "where are we" or "what's left"** (in any language):
+1. If the status file is missing, build it: `PD import PLAN.md` for a markdown checklist plan, otherwise `PD init --project "Name" --agent "%s"` then `PD phase N "Name" --section S --desc "..."` and `PD task "Title" --phase N --desc "..."` for each phase and task.
+2. `PD validate` and fix every error. Then open `.claude/status/dashboard.html` for the user and reply in at most 4 lines based on `PD summary`.
+
+**After you finish any piece of work, for the rest of the conversation:** record it before ending your turn - `PD set T12 done --note "what was delivered"`, `PD set T13 doing`, `PD task "New task" --phase 4 --desc "..."`, `PD now --clear` when idle - then say one line such as "Dashboard updated: 62%%".
+
+**Rules**
+- Never invent tasks, dates or progress. `done_at` comes from a real commit date or the moment the task finishes.
+- Progress counts the agent's tasks only (owner `claude`/`agent`). Work only the user can do gets `--owner user`, a `--desc`, and a `--step` for each concrete step.
+- Every phase and task gets `--desc`: one plain sentence on what it does and why.
+- Questions for the user: `PD wait "Question?" --why "..." --option "Choice A" --option "Choice B"`, and ask in chat too. Remove it with `PD wait --done "Question?"` once answered.
+- The dashboard is English unless the user asked for another language (`PD init --lang ar`).
+- Messages the user pastes from the page start with `[Done]`, `[Note]`, `[Problem]`, `[Question]`, `[Alert]` or `[Answer]` and name the task: act on them and update the plan with the CLI.
+
+Full reference: %s
+%s
+""" % (BLOCK_START, cli, name or "Agent", os.path.join(os.path.dirname(HERE), "reference.md"), BLOCK_END)
+
+
+def cmd_agents(a, root):
+    targets = list(AGENT_TARGETS) if a.target == "all" else [a.target]
+    cli = os.path.join(HERE, "dashbash.py")
+    out = []
+    for t in targets:
+        path = os.path.join(root, AGENT_TARGETS[t])
+        block = agent_block(cli, a.agent)
+        if t == "cursor":
+            block = "---\ndescription: DashBash plan dashboard - status, progress, keeping the plan updated\nalwaysApply: true\n---\n" + block
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        old = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+        if t == "cursor":
+            new = block
+        elif BLOCK_START in old and BLOCK_END in old:
+            new = old[:old.index(BLOCK_START)] + block.strip("\n") + old[old.index(BLOCK_END) + len(BLOCK_END):]
+        else:
+            new = (old.rstrip("\n") + "\n\n" if old.strip() else "") + block
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(new)
+        out.append(("updated " if old else "created ") + os.path.relpath(path, root))
+    return out
 
 
 def cmd_phase(d, a):
@@ -447,6 +509,9 @@ def main():
     ap.add_argument("--no-render", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("init"); s.add_argument("--project"); s.add_argument("--lang"); s.add_argument("--url", help="published dashboard link")
+    s.add_argument("--agent", help="name shown for the AI agent on the page (default Claude)")
+    s = sub.add_parser("agents"); s.add_argument("--for", dest="target", default="agents", choices=list(AGENT_TARGETS) + ["all"])
+    s.add_argument("--agent", help="the agent's name, e.g. Codex or Gemini")
     s = sub.add_parser("import"); s.add_argument("plan"); s.add_argument("--no-git-dates", action="store_true")
     s = sub.add_parser("phase"); s.add_argument("number"); s.add_argument("name"); s.add_argument("--section"); s.add_argument("--desc")
     s = sub.add_parser("task"); s.add_argument("title"); s.add_argument("--phase", required=True); s.add_argument("--id")
@@ -462,6 +527,10 @@ def main():
     s = sub.add_parser("summary"); s.add_argument("--json", action="store_true")
     a = ap.parse_args()
 
+    if a.cmd == "agents":
+        for line in cmd_agents(a, root):
+            print(line)
+        return
     path = os.path.abspath(a.file)
     out = os.path.abspath(a.out) if a.out else os.path.join(os.path.dirname(path), "dashboard.html")
     d = load(path, create=a.cmd in ("init", "import"))
@@ -480,7 +549,7 @@ def main():
             print(json.dumps(s, ensure_ascii=False))
         else:
             nx = s["next_phase"]
-            print("%d%% of Claude's tasks (%d/%d) · phases %d/%d · next: %s · on you: %d task(s), %d waiting item(s)" % (
+            print(("%d%% of " + (d.get("agent") or "Claude").replace("%", "%%") + "'s tasks (%d/%d) · phases %d/%d · next: %s · on you: %d task(s), %d waiting item(s)") % (
                 s["percent"], s["claude_done"], s["claude_total"], s["phases_complete"], s["phases_total"],
                 ("%s %s" % (nx["number"], nx["name"])) if nx else "none", s["tasks_on_user"], s["waiting_items"]))
         return
