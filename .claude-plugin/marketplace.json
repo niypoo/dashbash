@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "dashbash",
+  "description": "DashBash: a live plan dashboard skill for Claude Code.",
+  "owner": {
+    "name": "niypoo"
+  },
+  "plugins": [
+    {
+      "name": "dashbash",
+      "source": "./",
+      "description": "A live dashboard of your plan that Claude keeps up to date while it works.",
+      "version": "1.0.0"
+    }
+  ]
+}
