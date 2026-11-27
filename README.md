@@ -9,6 +9,7 @@ Ask Claude "where are we?" once. DashBash builds a one-page dashboard of your pl
 ## Why DashBash
 
 - **Honest progress.** The percentage counts Claude's work only. Things that wait on you (a decision, a test on your phone, store details, a deploy) get their own card, so they never make the plan look stuck.
+- **Up next.** A short queue at the top: the task Claude is on now, then the next four in the order it will do them.
 - **Live, not a snapshot.** After every finished task Claude runs one command and republishes the same link. No servers, no extra tabs.
 - **Talk to it.** Every task has an "Ask or comment" button: send a question, a note or an alert straight to the Claude session working on the plan. Tasks that are yours have a check circle: mark one done or report a problem, and Claude updates the plan.
 - **Readable.** Every phase and task carries a one-line description of what it does, so titles never leave you guessing.

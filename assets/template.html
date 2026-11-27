@@ -72,6 +72,23 @@ details.card>summary::after{content:"";flex:none;width:8px;height:8px;border:sol
 details.card[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 details.card[open]>summary{margin-bottom:6px}
 .badge{display:inline-block;min-width:22px;padding:0 7px;border-radius:99px;background:var(--gold);color:#fff;font-size:13px;font-weight:700;text-align:center;margin-inline-start:6px}
+/* up next: the queue */
+.qcard{margin:0 0 22px;padding:22px 26px}
+.qlist{list-style:none;margin:4px 0 0;padding:0;counter-reset:q}
+.qrow{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:start;padding:10px 0}
+.qrow:not(:last-child)::before{content:"";position:absolute;inset-inline-start:16px;top:44px;bottom:-10px;width:2px;background:var(--line)}
+.qn{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line-strong);color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;background:var(--surface);position:relative;z-index:1}
+.qrow.now .qn{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--green) 16%,transparent)}
+.qrow.now .qtt{font-size:18px}
+.qtt{font-weight:700;line-height:1.5;padding-top:4px}
+.qtt .nowtag,.qtt .waittag{margin-inline-start:8px;vertical-align:2px}
+.qmeta{color:var(--muted);font-size:13.5px;margin-top:1px}
+.qmeta .qid{direction:ltr;unicode-bidi:isolate}
+.qds{font-size:14.5px;color:color-mix(in srgb,var(--ink) 72%,var(--muted));margin-top:3px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qrow:not(.now) .qds{-webkit-line-clamp:1}
+.qrow .ask{margin-top:4px}
+.qempty{color:var(--muted);padding:6px 0}
+@media (max-width:640px){.qcard{padding:18px 16px}.qrow{grid-template-columns:30px minmax(0,1fr) auto;gap:10px}.qn{width:30px;height:30px;font-size:14px}.qrow:not(:last-child)::before{inset-inline-start:14px;top:40px}}
 /* sections */
 .sec{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px;gap:14px;align-items:center;padding:9px 0}
 .sec .nm{font-size:17px}
@@ -378,7 +395,7 @@ tr.subrow .tasks{max-height:none}
     titleSuffix:' plan progress', titlePrefix:'', updated:'Updated',
     leadA:'Claude finished ', leadB:' of ', leadC:' of its tasks, that is ', leadD:' of its work.', leadNext:' Next phase in order: ', leadDone:' All phases are done.',
     phaseWord:'Phase', kPct:'Completion (Claude\'s tasks)', kPh:'Phases complete', kPhS:'{n} remaining', kPhW:' · {n} waiting on you',
-    kRem:'Claude tasks remaining', kRemS:'out of {n} tasks', waitTasks:'{n} tasks on you', kDone:'Done', kP:'Problem', markUser:'Update this task', phDone2:'Anything to add? (optional)', phIssue:'What is the problem?', repDone:'Reported done', repIssue:'Problem reported', waitHint:'Things only you can do. They are not counted in Claude\'s progress. Mark one done, add a note, or report a problem.', reply:'Reply', needsReply:'Needs your reply', kAnswer:'Answer', howTo:'How to do it', explain:'Explain more', explainAsk:'Can you explain this task in more detail? What exactly should I do?', pickOne:'Pick an answer', otherAnswer:'Other answer', yourAnswer:'your reply', answeredAs:'Answered: {a}', colDesc:'Description', waitReplies:'{n} need your reply', export:'Export', exPdf:'Report (.pdf)', exXlsx:'Excel workbook (.xlsx)', exWorking:'Preparing the file…', exFail:'Could not prepare the file: {e}', shSummary:'Summary', shPhases:'Phases', shTasks:'Tasks', colSection:'Section', colPhase:'Phase', colName:'Phase name', colTask:'Task', colId:'ID', colDone:'Done', colTotal:'Tasks', colPct:'Progress', colStatus:'Status', colOwner:'Owner', colDate:'Done on', colNote:'Note', ownerUser:'You', waitTitle:'Tasks on you', exMd:'Plan as checklist (.md)', exCsv:'Tasks as spreadsheet (.csv)', exJson:'Full data (.json)', exOk:'Saved', kNext:'Next phase', none:'—',
+    kRem:'Claude tasks remaining', kRemS:'out of {n} tasks', waitTasks:'{n} tasks on you', kDone:'Done', kP:'Problem', markUser:'Update this task', phDone2:'Anything to add? (optional)', phIssue:'What is the problem?', repDone:'Reported done', repIssue:'Problem reported', waitHint:'Things only you can do. They are not counted in Claude\'s progress. Mark one done, add a note, or report a problem.', reply:'Reply', needsReply:'Needs your reply', kAnswer:'Answer', howTo:'How to do it', explain:'Explain more', explainAsk:'Can you explain this task in more detail? What exactly should I do?', pickOne:'Pick an answer', otherAnswer:'Other answer', yourAnswer:'your reply', answeredAs:'Answered: {a}', colDesc:'Description', waitReplies:'{n} need your reply', export:'Export', exPdf:'Report (.pdf)', exXlsx:'Excel workbook (.xlsx)', exWorking:'Preparing the file…', exFail:'Could not prepare the file: {e}', shSummary:'Summary', shPhases:'Phases', shTasks:'Tasks', colSection:'Section', colPhase:'Phase', colName:'Phase name', colTask:'Task', colId:'ID', colDone:'Done', colTotal:'Tasks', colPct:'Progress', colStatus:'Status', colOwner:'Owner', colDate:'Done on', colNote:'Note', ownerUser:'You', waitTitle:'Tasks on you', exMd:'Plan as checklist (.md)', exCsv:'Tasks as spreadsheet (.csv)', exJson:'Full data (.json)', exOk:'Saved', kNext:'Next phase', none:'—', qTitle:'Up next', qHint:'What Claude is working on now, then the next tasks in the order it will do them.', qEmpty:'Nothing queued. All of Claude\'s tasks are done.', qNow:'now', qPh:'Phase {n}',
     secTitle:'Progress by section', secHint:'Sections in execution order. Count: done tasks of the section total.',
     phTitle:'Phase tasks', phPick:'Choose a phase', phDone:'{d} of {t} tasks done', phNext:'next',
     noTasks:'Detailed tasks for this phase are not recorded.',
@@ -409,7 +426,7 @@ tr.subrow .tasks{max-height:none}
     titleSuffix:'', titlePrefix:'تقدم خطة ', updated:'آخر تحديث',
     leadA:'Claude خلّص ', leadB:' مهمة من ', leadC:' من مهامه، يعني ', leadD:' من شغله.', leadNext:' المرحلة الجاية في الترتيب: ', leadDone:' كل المراحل خلصت.',
     phaseWord:'المرحلة', kPct:'نسبة الإنجاز (مهام Claude)', kPh:'مراحل مكتملة', kPhS:'باقي {n} مرحلة', kPhW:' · {n} مستنية منك',
-    kRem:'مهام Claude المتبقية', kRemS:'من أصل {n} مهمة', waitTasks:'{n} مهمة عليك', kDone:'خلصت', kP:'مشكلة', markUser:'حدّث المهمة دي', phDone2:'عاوز تضيف حاجة؟ (اختياري)', phIssue:'إيه المشكلة؟', repDone:'بلّغت إنها خلصت', repIssue:'بلّغت بمشكلة', waitHint:'حاجات محدش يعملها غيرك، ومش داخلة في نسبة شغل Claude. علّم إنها خلصت، أو ضيف ملاحظة، أو بلّغ بمشكلة.', reply:'رد', needsReply:'محتاجة ردك', kAnswer:'الرد', howTo:'إزاي أعملها', explain:'اشرحلي أكتر', explainAsk:'ممكن تشرحلي المهمة دي بالتفصيل؟ المطلوب مني إيه بالظبط؟', pickOne:'اختار رد', otherAnswer:'رد تاني', yourAnswer:'ردك', answeredAs:'جاوبت: {a}', colDesc:'الوصف', waitReplies:'{n} محتاجين ردك', export:'تصدير', exPdf:'تقرير ‏(.pdf)', exXlsx:'ملف Excel ‏(.xlsx)', exWorking:'بجهز الملف…', exFail:'ماقدرتش أجهز الملف: {e}', shSummary:'الملخص', shPhases:'المراحل', shTasks:'المهام', colSection:'القسم', colPhase:'المرحلة', colName:'اسم المرحلة', colTask:'المهمة', colId:'الرقم', colDone:'المنجز', colTotal:'المهام', colPct:'النسبة', colStatus:'الحالة', colOwner:'المسؤول', colDate:'تاريخ الإنجاز', colNote:'ملاحظة', ownerUser:'إنت', waitTitle:'مهام عليك', exMd:'الخطة كـ checklist ‏(.md)', exCsv:'المهام كجدول ‏(.csv)', exJson:'البيانات كاملة ‏(.json)', exOk:'اتحفظ', kNext:'المرحلة الجاية',
+    kRem:'مهام Claude المتبقية', kRemS:'من أصل {n} مهمة', waitTasks:'{n} مهمة عليك', kDone:'خلصت', kP:'مشكلة', markUser:'حدّث المهمة دي', phDone2:'عاوز تضيف حاجة؟ (اختياري)', phIssue:'إيه المشكلة؟', repDone:'بلّغت إنها خلصت', repIssue:'بلّغت بمشكلة', waitHint:'حاجات محدش يعملها غيرك، ومش داخلة في نسبة شغل Claude. علّم إنها خلصت، أو ضيف ملاحظة، أو بلّغ بمشكلة.', reply:'رد', needsReply:'محتاجة ردك', kAnswer:'الرد', howTo:'إزاي أعملها', explain:'اشرحلي أكتر', explainAsk:'ممكن تشرحلي المهمة دي بالتفصيل؟ المطلوب مني إيه بالظبط؟', pickOne:'اختار رد', otherAnswer:'رد تاني', yourAnswer:'ردك', answeredAs:'جاوبت: {a}', colDesc:'الوصف', waitReplies:'{n} محتاجين ردك', export:'تصدير', exPdf:'تقرير ‏(.pdf)', exXlsx:'ملف Excel ‏(.xlsx)', exWorking:'بجهز الملف…', exFail:'ماقدرتش أجهز الملف: {e}', shSummary:'الملخص', shPhases:'المراحل', shTasks:'المهام', colSection:'القسم', colPhase:'المرحلة', colName:'اسم المرحلة', colTask:'المهمة', colId:'الرقم', colDone:'المنجز', colTotal:'المهام', colPct:'النسبة', colStatus:'الحالة', colOwner:'المسؤول', colDate:'تاريخ الإنجاز', colNote:'ملاحظة', ownerUser:'إنت', waitTitle:'مهام عليك', exMd:'الخطة كـ checklist ‏(.md)', exCsv:'المهام كجدول ‏(.csv)', exJson:'البيانات كاملة ‏(.json)', exOk:'اتحفظ', kNext:'المرحلة الجاية', qTitle:'اللي جاي', qHint:'اللي Claude شغال فيه دلوقتي، وبعده المهام الجاية بالترتيب اللي هيشتغل بيه.', qEmpty:'مفيش حاجة في الطابور. كل مهام Claude خلصت.', qNow:'دلوقتي', qPh:'المرحلة {n}',
     secTitle:'الإنجاز حسب القسم', secHint:'الأقسام بترتيب التنفيذ. الرقم: المهام المنجزة من مهام القسم.',
     phTitle:'مهام مرحلة', phPick:'اختار المرحلة', phDone:'{d} من {t} مهام منجزة', phNext:'الجاية',
     noTasks:'المهام التفصيلية للمرحلة دي مش مسجلة.',
@@ -618,6 +635,37 @@ tr.subrow .tasks{max-height:none}
     add(el('div','card kpi'), el('div','l',L.kRem), el('div','n',N(totalT-doneT)), el('div','s',F(L.kRemS,{n:N(totalT)}))),
     add(el('div','card kpi'), el('div','l',L.kNext), el('div','n',nextPh?N(nextPh.num):L.none), el('div','s',nextPh?nextPh.name:'')));
   add(app, k);
+
+  // ---------- up next: what Claude is doing now + the next tasks, in order ----------
+  (function(){
+    var QN = 5;
+    var phOf = function(t){ for (var i=0;i<phases.length;i++) if (phases[i].tasks.indexOf(t)>=0) return [i, phases[i]]; return [phases.length, null]; };
+    var open = tasks.filter(function(t){ return mine(t) && t.status!=='done'; })
+      .sort(function(a,b){ var x=phOf(a)[0], y=phOf(b)[0]; return x!==y ? x-y : tasks.indexOf(a)-tasks.indexOf(b); });
+    var q = open.filter(function(t){ return t.status==='doing'; });
+    (d.queue || []).forEach(function(id){ var t = open.filter(function(x){ return x.id!=null && String(x.id)===String(id); })[0]; if (t && q.indexOf(t)<0) q.push(t); });
+    open.forEach(function(t){ if ((t.status||'todo')==='todo' && q.indexOf(t)<0) q.push(t); });
+    q = q.slice(0, QN);
+    var card = el('section','card qcard'); card.setAttribute('aria-labelledby','q-h');
+    var h = el('h2',null,L.qTitle); h.id = 'q-h';
+    add(card, add(el('div','uhead'), h, el('p','hint', L.qHint)));
+    if (!q.length){ add(card, el('p','qempty', L.qEmpty)); add(app, card); return; }
+    var ol = el('ol','qlist');
+    q.forEach(function(t, i){
+      var doing = t.status==='doing', p = phOf(t)[1];
+      var li = el('li','qrow'+(doing?' now':'')); li.setAttribute('data-comment-target','');
+      var tt = el('div','qtt', t.title||'');
+      if (doing) add(tt, el('span','nowtag', L.qNow));
+      else if (t.status==='blocked') add(tt, el('span','waittag', L.st.blocked||'blocked'));
+      var meta = el('div','qmeta');
+      if (t.id) add(meta, el('span','qid', t.id), ' · ');
+      if (p) add(meta, F(L.qPh,{n:N(p.num)}) + (p.name ? ' — '+p.name : ''));
+      var detail = doing && d.now && d.now.detail && (d.now.task===t.title || d.now.task===t.id) ? d.now.detail : (t.desc||'');
+      add(li, el('span','qn', N(i+1)), add(el('div'), tt, meta, detail ? el('div','qds', detail) : null), askBtn(li, (t.id?t.id+' · ':'')+(t.title||'')));
+      add(ol, li);
+    });
+    add(card, ol); add(app, card);
+  })();
 
   // ---------- tabs ----------
   function planOrder(list){

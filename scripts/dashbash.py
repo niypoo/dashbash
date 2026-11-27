@@ -11,6 +11,7 @@ so a live update is one command. Standard library only.
   dashbash.py task     "Title" --phase N --desc "what it does" [--id T12] [--owner claude|user] [--status todo] [--note ...]
   dashbash.py set      ID STATUS [--note ...] [--desc ...] [--at ISO]   STATUS: todo|doing|blocked|done
   dashbash.py now      ["Task"] [--detail ...] [--phase N] [--agent ...] | --clear
+  dashbash.py queue    [ID ...] | --clear      (what Claude works on next, in order; shown as the Up next card)
   dashbash.py wait     "Question" [--why ...] [--action ...] [--option A --option B ...] [--step ...] | --done "Question"
   dashbash.py render   [--out FILE]
   dashbash.py validate
@@ -148,7 +149,34 @@ def stats(d):
         "tasks_on_user": sum(1 for t in tasks if t.get("owner") == "user" and t.get("status") != "done"),
         "waiting_items": len(d.get("waiting_on_user") or []),
         "next_phase": {"number": nxt["number"], "name": nxt["name"]} if nxt else None,
+        "up_next": [{"id": t.get("id"), "title": t.get("title"), "status": t.get("status")} for t in queue_of(d)],
     }
+
+
+QUEUE_SIZE = 5
+
+
+def queue_of(d, size=QUEUE_SIZE):
+    """The tasks Claude works on now and next, in order. Mirrors the page.
+
+    1. tasks marked doing, 2. the ids in d["queue"] (the order Claude chose),
+    3. then the remaining open tasks in plan order (phases array order).
+    """
+    tasks = d.get("tasks", [])
+    open_ = [t for t in tasks if mine(t) and t.get("status") != "done"]
+    def plan_key(t):
+        for i, p in enumerate(d.get("phases", [])):
+            if same(t.get("phase"), p.get("number")) or (t.get("phase") is not None and t.get("phase") == p.get("name")):
+                return (i, tasks.index(t))
+        return (len(d.get("phases", [])), tasks.index(t))
+    open_.sort(key=plan_key)
+    out = [t for t in open_ if t.get("status") == "doing"]
+    for tid in d.get("queue") or []:
+        t = next((x for x in open_ if same(x.get("id"), tid)), None)
+        if t and t not in out:
+            out.append(t)
+    out += [t for t in open_ if t.get("status") == "todo" and t not in out]
+    return out[:size]
 
 
 # ---------------------------------------------------------------- validation
@@ -194,6 +222,9 @@ def validate(d):
             warns.append("phase %s (%s) has no desc" % (p.get("number"), p.get("name")))
         if "total" not in p and not any(same(t.get("phase"), p.get("number")) or t.get("phase") == p.get("name") for t in d.get("tasks", [])):
             warns.append("phase %s (%s) has no tasks listed" % (p.get("number"), p.get("name")))
+    for tid in d.get("queue") or []:
+        if not task_of(d, tid):
+            warns.append("queue: no task with id %s" % tid)
     now = d.get("now")
     if now and now.get("phase") is not None and not phase_of(d, now["phase"]):
         errs.append("now.phase %r does not exist" % now["phase"])
@@ -380,7 +411,7 @@ This project tracks its plan with DashBash: a status file (`.claude/status/statu
 1. If the status file is missing, build it: `PD import PLAN.md` for a markdown checklist plan, otherwise `PD init --project "Name" --agent "%s"` then `PD phase N "Name" --section S --desc "..."` and `PD task "Title" --phase N --desc "..."` for each phase and task.
 2. `PD validate` and fix every error. Then open `.claude/status/dashboard.html` for the user and reply in at most 4 lines based on `PD summary`.
 
-**After you finish any piece of work, for the rest of the conversation:** record it before ending your turn - `PD set T12 done --note "what was delivered"`, `PD set T13 doing`, `PD task "New task" --phase 4 --desc "..."`, `PD now --clear` when idle - then say one line such as "Dashboard updated: 62%%".
+**After you finish any piece of work, for the rest of the conversation:** record it before ending your turn - `PD set T12 done --note "what was delivered"`, `PD set T13 doing`, `PD task "New task" --phase 4 --desc "..."`, `PD queue T13 T15 ...` if the next tasks will not follow plan order, `PD now --clear` when idle - then say one line such as "Dashboard updated: 62%%".
 
 **Rules**
 - Never invent tasks, dates or progress. `done_at` comes from a real commit date or the moment the task finishes.
@@ -461,6 +492,8 @@ def cmd_set(d, a):
         t["steps"] = a.step
     if a.status == "done":
         t["done_at"] = a.at or t.get("done_at") or now_iso()
+        if d.get("queue"):
+            d["queue"] = [q for q in d["queue"] if not same(q, t.get("id"))]
         now = d.get("now") or {}
         if now.get("task") in (t.get("title"), t.get("id")):
             d["now"] = None
@@ -482,6 +515,22 @@ def cmd_now(d, a):
     d["now"] = {"agent": a.agent or prev.get("agent", "Claude"), "task": a.task, "detail": a.detail or "",
                 "phase": (int(a.phase) if a.phase and re.fullmatch(r"\d+", a.phase) else a.phase)}
     return "now: %s" % a.task
+
+
+def cmd_queue(d, a):
+    if a.clear:
+        d.pop("queue", None)
+        return "queue cleared (plan order)"
+    if not a.ids:
+        return "up next: " + (" > ".join("%s %s" % (t.get("id", ""), t.get("title", "")) for t in queue_of(d)) or "nothing")
+    for tid in a.ids:
+        t = task_of(d, tid)
+        if not t:
+            die("no task with id %s" % tid)
+        if not mine(t):
+            die("task %s is on the user; the queue is for Claude's tasks" % tid)
+    d["queue"] = list(a.ids)
+    return "up next: " + " > ".join("%s %s" % (t.get("id", ""), t.get("title", "")) for t in queue_of(d))
 
 
 def cmd_wait(d, a):
@@ -522,6 +571,7 @@ def main():
     s = sub.add_parser("now"); s.add_argument("task", nargs="?"); s.add_argument("--detail"); s.add_argument("--phase"); s.add_argument("--agent"); s.add_argument("--clear", action="store_true")
     s = sub.add_parser("wait"); s.add_argument("title", nargs="?"); s.add_argument("--why"); s.add_argument("--action"); s.add_argument("--done")
     s.add_argument("--option", action="append", help="an answer the user can pick (repeat)"); s.add_argument("--step", action="append")
+    s = sub.add_parser("queue"); s.add_argument("ids", nargs="*", help="task ids in the order Claude will do them"); s.add_argument("--clear", action="store_true")
     sub.add_parser("render")
     sub.add_parser("validate")
     s = sub.add_parser("summary"); s.add_argument("--json", action="store_true")
@@ -552,13 +602,15 @@ def main():
             print(("%d%% of " + (d.get("agent") or "Claude").replace("%", "%%") + "'s tasks (%d/%d) · phases %d/%d · next: %s · on you: %d task(s), %d waiting item(s)") % (
                 s["percent"], s["claude_done"], s["claude_total"], s["phases_complete"], s["phases_total"],
                 ("%s %s" % (nx["number"], nx["name"])) if nx else "none", s["tasks_on_user"], s["waiting_items"]))
+            if s["up_next"]:
+                print("up next: " + " > ".join("%s %s" % (t["id"] or "", t["title"]) for t in s["up_next"]))
         return
     if a.cmd == "render":
         print(render(d, out))
         return
 
     msg = {"init": cmd_init, "import": cmd_import, "phase": cmd_phase, "task": cmd_task,
-           "set": cmd_set, "now": cmd_now, "wait": cmd_wait}[a.cmd](d, a)
+           "set": cmd_set, "now": cmd_now, "wait": cmd_wait, "queue": cmd_queue}[a.cmd](d, a)
     if not d.get("project"):
         d["project"] = os.path.basename(root)
     errs, _ = validate(d)

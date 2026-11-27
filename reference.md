@@ -12,11 +12,12 @@
 | `PD task "Title" --phase N [--step ...] [--id T12] [--owner claude\|user] [--status todo] [--note ...] [--at ISO]` | Add a task. Without `--id` it gets the next `T<n>`. |
 | `PD set ID STATUS [--note ...] [--at ISO]` | Change a task's status (`todo`, `doing`, `blocked`, `done`). `done` stamps `done_at` with now (or `--at`); `doing` on a Claude task also sets "Working on now". |
 | `PD now ["Task"] [--detail ...] [--phase N] [--agent NAME]` / `PD now --clear` | What Claude is working on. |
+| `PD queue [ID ...]` / `PD queue --clear` | Set the order of Claude's next tasks for the "Up next" card (no ids: print it). The card shows 5: tasks marked `doing` first, then these ids, then the rest in plan order. Done tasks drop out by themselves. |
 | `PD wait "Question" [--why ...] [--action ...] [--option A --option B] [--step ...]` / `PD wait --done "Question"` | Add (or replace) or remove something waiting on the user. `--option` adds a choice button. |
 | `PD agents [--for agents\|gemini\|copilot\|cursor\|all] [--agent NAME]` | Write (or update) a DashBash section in the project's `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md` or `.cursor/rules/dashbash.mdc`, so any coding agent knows how to keep the plan updated. |
 | `PD render` | Re-render only. |
 | `PD validate` | Errors (exit 1) and warnings. |
-| `PD summary [--json]` | One line (or JSON) for the chat reply: Claude's percent, phases, next phase, what is on the user. |
+| `PD summary [--json]` | One line (or JSON) for the chat reply: Claude's percent, phases, next phase, what is on the user, and the Up next queue. |
 
 ### Markdown import
 
@@ -70,6 +71,7 @@
 | `tasks[].steps`, `waiting_on_user[].steps` | How-to steps for the user, shown under "How to do it". Required for open user tasks. |
 | `waiting_on_user[].options` | Answers the user can pick; each becomes a button. They can also write another answer. |
 | `tasks[].note` | Required in practice: what was delivered, the current step, or what it involves. |
+| `queue` | Optional list of task ids: the order Claude will do its next tasks in. Feeds the "Up next" card. |
 | `now.phase` | The phase marked "working now" and opened by default. |
 | `ui` | Default look. `theme`: `auto` / `light` / `dark`. `font`: `Tajawal`, `IBM Plex Sans Arabic`, `Cairo`, `Noto Kufi Arabic`, `Almarai`, `Inter`, `DM Sans`, `Manrope`, `Plus Jakarta Sans`, `Poppins`, `system-ui`. `size`: `sm` / `md` / `lg`. Viewers can change all of it from Settings (saved in their browser only). |
 

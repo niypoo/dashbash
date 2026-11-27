@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "dashbash",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A live dashboard of your plan that Claude keeps up to date while it works: honest progress, what is waiting on you, a mind map, a timeline, exports, and ask-or-comment on any task.",
   "author": { "name": "niypoo" },
   "homepage": "https://github.com/niypoo/dashbash",
